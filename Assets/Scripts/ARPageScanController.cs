@@ -391,14 +391,20 @@ public class ARPageScanController : MonoBehaviour
     {
         Debug.Log("[ARPageScanController] Anti-Jerk Shutter: Settling camera & monitoring inertial stability...");
 
+        string benchMode = readingWindowViewfinder != null ? readingWindowViewfinder.ActiveReadingMode.ToString() : "Default";
+        float benchTilt = readingWindowViewfinder != null ? readingWindowViewfinder.CurrentTiltAngle : 0f;
+        ScanBenchmarkLogger.BeginScan(benchMode, benchTilt);
+
         // Initial mechanical settling delay (lets finger tap impact and screen touch shockwave dissipate)
         if (scanCaptureDelay > 0f)
         {
             yield return new WaitForSeconds(scanCaptureDelay);
         }
+        ScanBenchmarkLogger.MarkSettleDelayEnd();
 
         // Gyroscopic Inertial Settling Loop: Snap when device motion is at a quiet minimum
         float settlingTimer = 0f;
+        bool waitedForGyro = false;
         while (settlingTimer < maxInertialSettlingTimeout)
         {
             float gyroMagnitude = 0f;
@@ -413,9 +419,11 @@ public class ARPageScanController : MonoBehaviour
                 break;
             }
 
+            waitedForGyro = true;
             settlingTimer += Time.deltaTime;
             yield return null;
         }
+        ScanBenchmarkLogger.MarkGyroWaitEnd(waitedForGyro);
 
         Texture2D liveFrameTexture = null;
         CameraCapturePose capturePose = default;
@@ -506,6 +514,7 @@ public class ARPageScanController : MonoBehaviour
 
             if (visionService != null)
             {
+                ScanBenchmarkLogger.MarkCaptureAndCropEnd();
                 visionService.DetectTextFromTexture(textureToSend);
             }
             else

@@ -196,6 +196,7 @@ public class CloudVisionService : MonoBehaviour
 
         byte[] imageBytes = readableTexture.EncodeToJPG(78);
         string base64Image = Convert.ToBase64String(imageBytes);
+        ScanBenchmarkLogger.MarkEncodeEnd(imageBytes.Length);
 
         StartCoroutine(SendProxyApiRequest(base64Image, targetWidth, targetHeight));
     }
@@ -288,6 +289,7 @@ public class CloudVisionService : MonoBehaviour
             }
 
             Debug.Log($"[CloudVisionService] SUCCESS Response Received from Backend Proxy ({responseJson.Length} bytes).");
+            ScanBenchmarkLogger.MarkCloudOcrEnd();
             ProcessVisionResponse(responseJson, imageWidth, imageHeight);
         }
     }
@@ -374,6 +376,8 @@ public class CloudVisionService : MonoBehaviour
 
             Debug.Log($"[CloudVisionService] Successfully prepared {detectedLines.Count} clean text line strips for Freeze-Frame overlay.");
 
+            ScanBenchmarkLogger.MarkLayoutParseEnd();
+
             // Clear 3D world quad so it does not linger in the background
             if (worldSpaceUIToolkitController != null)
             {
@@ -382,7 +386,10 @@ public class CloudVisionService : MonoBehaviour
 
             if (overlayController != null)
             {
+                var renderSw = System.Diagnostics.Stopwatch.StartNew();
                 overlayController.DisplayDetectedLines(detectedLines, new Vector2(imageWidth, imageHeight), lastCapturedTexture);
+                renderSw.Stop();
+                ScanBenchmarkLogger.FinishScanAndLog(detectedLines, renderSw.Elapsed.TotalMilliseconds);
             }
         }
         catch (Exception ex)

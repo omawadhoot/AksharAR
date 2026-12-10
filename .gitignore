@@ -67,6 +67,8 @@ InitTestScene*.unity*
 /[Aa]ssets/AddressableAssetsData/link.xml*
 /[Aa]ssets/Addressables_Temp*
 /[Aa]ssets/AddressableAssetsData/*/*.bin*
+/[Aa]ssets/XR/Temp.meta
+/[Aa]ssets/XR/Temp/
 
 # Visual Scripting auto-generated files
 /[Aa]ssets/Unity.VisualScripting.Generated/VisualScripting.Flow/UnitOptions.db
@@ -96,7 +98,22 @@ backend-proxy/*.log
 # Internal Documentation, Patent Drafts, Posters & Helper Scripts
 /Patent_Drawings/
 /Poster/
+/Paper_ICNDMT2027/
+/Thesis_Diagrams/
 AksharAR_Architecture_Guide.pdf
 generate_architecture_pdf.py
 __pycache__/
 *.pyc
+
+# ===============
+# Website / Vercel
+# ===============
+website/node_modules/
+website/.vercel/
+website/.next/
+website/dist/
+website/build/
+website/.astro/
+website/.env
+website/.env*.local
+website/*.log

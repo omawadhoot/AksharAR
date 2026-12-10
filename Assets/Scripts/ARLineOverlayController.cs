@@ -265,6 +265,8 @@ public class ARLineOverlayController : MonoBehaviour
             }
         }
 
+        EnsureTelemetryToggleButton();
+
         var homeIconElem = rootElement.Q<VisualElement>("HomeButtonIcon");
         if (homeIconElem != null)
         {
@@ -1646,5 +1648,56 @@ public class ARLineOverlayController : MonoBehaviour
         {
             focusReplayAudioBtn.SetEnabled(isFocusAudioEnabled);
         }
+    }
+
+    [Header("Benchmark Telemetry")]
+    [Tooltip("Show/hide the on-screen REC telemetry toggle button from ARLineOverlay.uxml")]
+    [SerializeField] private bool showTelemetryRecordButton = true;
+
+    private Button telemetryToggleBtn;
+    private float lastTelemetryToggleTime = -10f;
+
+    private void EnsureTelemetryToggleButton()
+    {
+        if (rootElement == null) return;
+
+        telemetryToggleBtn = rootElement.Q<Button>("TelemetryToggleButton");
+        if (telemetryToggleBtn == null) return;
+
+        telemetryToggleBtn.style.display = showTelemetryRecordButton ? DisplayStyle.Flex : DisplayStyle.None;
+        if (!showTelemetryRecordButton) return;
+
+        telemetryToggleBtn.SetEnabled(true);
+        telemetryToggleBtn.pickingMode = PickingMode.Position;
+        telemetryToggleBtn.UnregisterCallback<PointerDownEvent>(OnTelemetryPointerDown);
+        telemetryToggleBtn.RegisterCallback<PointerDownEvent>(OnTelemetryPointerDown);
+        telemetryToggleBtn.clicked -= OnTelemetryToggleClicked;
+        telemetryToggleBtn.clicked += OnTelemetryToggleClicked;
+
+        ScanBenchmarkLogger.OnRecordingStateChanged -= UpdateTelemetryToggleVisual;
+        ScanBenchmarkLogger.OnRecordingStateChanged += UpdateTelemetryToggleVisual;
+        UpdateTelemetryToggleVisual(ScanBenchmarkLogger.IsRecording, ScanBenchmarkLogger.RecordedScanCount);
+    }
+
+    private void OnTelemetryPointerDown(PointerDownEvent evt)
+    {
+        OnTelemetryToggleClicked();
+        evt.StopPropagation();
+    }
+
+    private void OnTelemetryToggleClicked()
+    {
+        if (Time.unscaledTime - lastTelemetryToggleTime < 0.25f) return;
+        lastTelemetryToggleTime = Time.unscaledTime;
+        ScanBenchmarkLogger.ToggleRecording();
+    }
+
+    private void UpdateTelemetryToggleVisual(bool recording, int count)
+    {
+        if (telemetryToggleBtn == null) return;
+        telemetryToggleBtn.text = recording ? $"● REC ON\n({count})" : $"REC OFF\n({count})";
+        telemetryToggleBtn.style.backgroundColor = recording
+            ? new Color(0.80f, 0.14f, 0.14f, 0.92f)
+            : new Color(0.10f, 0.14f, 0.22f, 0.88f);
     }
 }
